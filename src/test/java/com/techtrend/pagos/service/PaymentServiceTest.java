@@ -64,7 +64,7 @@ public class PaymentServiceTest {
 
         boolean result = paymentService.processPayment(
                 userId,
-                null, // 👈 carrito inexistente
+                null, // carrito inexistente
                 totalAmount,
                 method);
 
