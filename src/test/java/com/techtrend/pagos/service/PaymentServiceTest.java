@@ -13,8 +13,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -27,7 +29,6 @@ public class PaymentServiceTest {
 
     @InjectMocks
     private PaymentServiceImpl paymentService;
-
 
     @Test
     @DisplayName("Prueba 1: Si el pago se procesa correctamente, la operación retorna true")
@@ -45,18 +46,31 @@ public class PaymentServiceTest {
         verify(paymentRepository).save(any(Payment.class));
     }
 
-
-    
     @Test
     @DisplayName("Prueba 3: Si el usuario no está autenticado (null), se lanza SecurityException")
     void should_rejectTransaction_when_userIsNotAuthenticated() {
-    // [HenryAlex] test: usuario no autenticado rechaza transacción
+        // [HenryAlex] test: usuario no autenticado rechaza transacción
         UUID cartId = UUID.randomUUID();
         BigDecimal totalAmount = new BigDecimal("150.00");
         String method = "TARJETA";
 
-        assertThrows(SecurityException.class, () ->
-            paymentService.processPayment(null, cartId, totalAmount, method)
-        );
+        assertThrows(SecurityException.class, () -> paymentService.processPayment(null, cartId, totalAmount, method));
+    }
+
+    @Test
+    @DisplayName("Prueba 2: Si el carrito no existe o está vacío, la operación retorna false")
+    void should_returnFalse_when_cartIsNull() {
+
+        UUID userId = UUID.randomUUID();
+        BigDecimal totalAmount = new BigDecimal("100.00");
+        String method = "YAPE";
+
+        boolean result = paymentService.processPayment(
+                userId,
+                null, // 👈 carrito inexistente
+                totalAmount,
+                method);
+
+        assertFalse(result);
     }
 }
