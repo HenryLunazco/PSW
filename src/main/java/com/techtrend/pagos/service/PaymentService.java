@@ -2,11 +2,14 @@ package com.techtrend.pagos.service;
 
 import com.techtrend.pagos.model.Payment;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface PaymentService {
+
+    boolean processPayment(UUID userId, UUID cartId, BigDecimal totalAmount, String paymentMethod);
 
     // Crear o guardar un pago
     Payment save(Payment payment);
