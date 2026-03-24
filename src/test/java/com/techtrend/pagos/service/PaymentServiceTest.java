@@ -13,10 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -72,5 +69,46 @@ public class PaymentServiceTest {
                 method);
 
         assertFalse(result);
+    }
+
+    @Test
+    @DisplayName("Prueba 4: Si el monto es negativo, se lanza IllegalArgumentException")
+    void should_throwException_when_amountIsNegative() {
+        // [JuanHilares]
+        UUID userId = UUID.randomUUID();
+        UUID cartId = UUID.randomUUID();
+        BigDecimal totalAmount = new BigDecimal("-50.00");
+        String method = "TARJETA";
+
+        assertThrows(IllegalArgumentException.class, () ->
+                paymentService.processPayment(userId, cartId, totalAmount, method)
+        );
+    }
+
+    @Test
+    @DisplayName("Prueba 5: Si el monto es cero, se lanza IllegalArgumentException")
+    void should_throwException_when_amountIsZero() {
+        // [JuanHilares]
+        UUID userId = UUID.randomUUID();
+        UUID cartId = UUID.randomUUID();
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        String method = "TARJETA";
+
+        assertThrows(IllegalArgumentException.class, () ->
+                paymentService.processPayment(userId, cartId, totalAmount, method)
+        );
+    }
+
+    @Test
+    @DisplayName("Prueba 6: Si el monto es null, se lanza IllegalArgumentException")
+    void should_throwException_when_amountIsNull() {
+        // [JuanHilares]
+        UUID userId = UUID.randomUUID();
+        UUID cartId = UUID.randomUUID();
+        String method = "TARJETA";
+
+        assertThrows(IllegalArgumentException.class, () ->
+                paymentService.processPayment(userId, cartId, null, method)
+        );
     }
 }
