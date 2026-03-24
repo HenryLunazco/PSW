@@ -8,7 +8,9 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.stereotype.Service;
 
+@Service
 public class PaymentServiceImpl implements PaymentService {
 
     private final PaymentRepository paymentRepository;
@@ -19,10 +21,10 @@ public class PaymentServiceImpl implements PaymentService {
 
     /**
      * Procesa el pago cubriendo los 4 escenarios de prueba:
-     *   1. Pago procesado correctamente  → retorna true
-     *   2. Carrito nulo o vacío          → retorna false
-     *   3. Usuario no autenticado        → lanza SecurityException
-     *   4. Monto inválido o negativo     → lanza IllegalArgumentException
+     * 1. Pago procesado correctamente → retorna true
+     * 2. Carrito nulo o vacío → retorna false
+     * 3. Usuario no autenticado → lanza SecurityException
+     * 4. Monto inválido o negativo → lanza IllegalArgumentException
      */
     @Override
     public boolean processPayment(UUID userId, UUID cartId, BigDecimal totalAmount, String paymentMethod) {
