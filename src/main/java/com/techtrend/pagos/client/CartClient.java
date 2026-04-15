@@ -1,0 +1,51 @@
+package com.techtrend.pagos.client;
+
+import com.techtrend.pagos.dto.CartSummaryResponse;
+import com.techtrend.pagos.exception.CartEmptyException;
+import com.techtrend.pagos.exception.CartNotFoundException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.*;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestTemplate;
+
+import java.util.UUID;
+
+@Component
+public class CartClient {
+
+    private final RestTemplate restTemplate;
+    private final String carritoUrl;
+
+    public CartClient(RestTemplate restTemplate,
+                      @Value("${services.carrito.url}") String carritoUrl) {
+        this.restTemplate = restTemplate;
+        this.carritoUrl = carritoUrl;
+    }
+
+    /**
+     * Llama a GET /api/carrito/{usuarioId}/resumen-pago con el token de Auth.
+     * Lanza CartNotFoundException (404) o CartEmptyException (422) según contrato.
+     */
+    public CartSummaryResponse getCartSummary(UUID usuarioId, String token) {
+        String url = carritoUrl + "/api/carrito/" + usuarioId + "/resumen-pago";
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+        HttpEntity<Void> entity = new HttpEntity<>(headers);
+
+        try {
+            ResponseEntity<CartSummaryResponse> response = restTemplate.exchange(
+                    url, HttpMethod.GET, entity, CartSummaryResponse.class);
+            return response.getBody();
+
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new CartNotFoundException("Carrito no encontrado para el usuario: " + usuarioId);
+        } catch (HttpClientErrorException ex) {
+            if (ex.getStatusCode() == HttpStatus.UNPROCESSABLE_ENTITY) {
+                throw new CartEmptyException("El carrito está vacío");
+            }
+            throw ex;
+        }
+    }
+}

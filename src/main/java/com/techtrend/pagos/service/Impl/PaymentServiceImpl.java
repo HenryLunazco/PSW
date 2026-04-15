@@ -1,62 +1,57 @@
 package com.techtrend.pagos.service.Impl;
 
+import com.techtrend.pagos.client.CartClient;
+import com.techtrend.pagos.dto.CartSummaryResponse;
+import com.techtrend.pagos.dto.PaymentRequest;
+import com.techtrend.pagos.exception.UnauthorizedException;
 import com.techtrend.pagos.model.Payment;
-import com.techtrend.pagos.model.PaymentRepository;
+import com.techtrend.pagos.repository.PaymentRepository;
 import com.techtrend.pagos.service.PaymentService;
+import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.stereotype.Service;
 
 @Service
 public class PaymentServiceImpl implements PaymentService {
 
     private final PaymentRepository paymentRepository;
+    private final CartClient cartClient;
 
-    public PaymentServiceImpl(PaymentRepository paymentRepository) {
+    public PaymentServiceImpl(PaymentRepository paymentRepository, CartClient cartClient) {
         this.paymentRepository = paymentRepository;
+        this.cartClient = cartClient;
     }
 
-    /**
-     * Procesa el pago cubriendo los 4 escenarios de prueba:
-     * 1. Pago procesado correctamente → retorna true
-     * 2. Carrito nulo o vacío → retorna false
-     * 3. Usuario no autenticado → lanza SecurityException
-     * 4. Monto inválido o negativo → lanza IllegalArgumentException
-     */
     @Override
-    public boolean processPayment(UUID userId, UUID cartId, BigDecimal totalAmount, String paymentMethod) {
-
-        // Escenario 3: usuario no autenticado
-        if (userId == null) {
-            throw new SecurityException("El usuario no está autenticado");
+    public Payment processPayment(PaymentRequest request, String token) {
+        // Paso 1: validar token
+        if (token == null || token.isBlank()) {
+            throw new UnauthorizedException("No autenticado o token invalido");
         }
 
-        // Escenario 2: carrito inexistente o vacío
-        if (cartId == null) {
-            return false;
-        }
+        // Paso 2: consultar carrito por HTTP (lanza 404/422 si aplica)
+        CartSummaryResponse cart = cartClient.getCartSummary(request.getUserId(), token);
 
-        // Escenario 4: monto inválido o negativo
+        // Paso 3: validar monto
+        BigDecimal totalAmount = cart.getTotalAmount();
         if (totalAmount == null || totalAmount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("El monto calculado es inválido o negativo");
         }
 
-        // Escenario 1: construir y guardar el pago aprobado
+        // Paso 4: construir y guardar pago
         Payment payment = Payment.builder()
-                .id(UUID.randomUUID())
-                .userId(userId)
-                .cartId(cartId)
+                .userId(request.getUserId())
+                .cartId(request.getCartId())
                 .totalAmount(totalAmount)
-                .paymentMethod(paymentMethod)
+                .paymentMethod(request.getPaymentMethod())
                 .status(Payment.PaymentStatus.APROBADO)
                 .transactionCode(UUID.randomUUID().toString())
                 .build();
 
-        paymentRepository.save(payment);
-        return true;
+        return paymentRepository.save(payment);
     }
 
     @Override

@@ -20,8 +20,8 @@ public class SwaggerConfig {
         return new OpenAPI()
 
                 .addServersItem(new Server()
-                        .url("http://localhost:8081")
-                        .description("Servidor Local"))
+                        .url("http://localhost:8083")
+                        .description("Servidor Local — Pagos"))
 
                 // Información del API
                 .info(new Info()

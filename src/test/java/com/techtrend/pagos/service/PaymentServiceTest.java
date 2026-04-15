@@ -1,7 +1,13 @@
 package com.techtrend.pagos.service;
 
+import com.techtrend.pagos.client.CartClient;
+import com.techtrend.pagos.dto.CartSummaryResponse;
+import com.techtrend.pagos.dto.PaymentRequest;
+import com.techtrend.pagos.exception.CartEmptyException;
+import com.techtrend.pagos.exception.CartNotFoundException;
+import com.techtrend.pagos.exception.UnauthorizedException;
 import com.techtrend.pagos.model.Payment;
-import com.techtrend.pagos.model.PaymentRepository;
+import com.techtrend.pagos.repository.PaymentRepository;
 import com.techtrend.pagos.service.Impl.PaymentServiceImpl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,6 +23,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -25,126 +32,141 @@ public class PaymentServiceTest {
     @Mock
     private PaymentRepository paymentRepository;
 
+    @Mock
+    private CartClient cartClient;
+
     @InjectMocks
     private PaymentServiceImpl paymentService;
 
+    // Helper para construir un PaymentRequest válido
+    private PaymentRequest buildRequest(UUID userId) {
+        PaymentRequest req = new PaymentRequest();
+        req.setUserId(userId != null ? userId : UUID.randomUUID());
+        req.setCartId(UUID.randomUUID());
+        req.setPaymentMethod("TARJETA");
+        return req;
+    }
+
+    private CartSummaryResponse cartWith(BigDecimal amount) {
+        CartSummaryResponse cart = new CartSummaryResponse();
+        cart.setTotalAmount(amount);
+        return cart;
+    }
+
+    // ─── processPayment ───────────────────────────────────────────────────────
+
     @Test
-    @DisplayName("Debe retornar true cuando el pago se procesa exitosamente")
-    void should_returnTrue_when_paymentIsProcessedSuccessfully() {
+    @DisplayName("Debe retornar pago APROBADO cuando el pago se procesa exitosamente")
+    void should_returnApprovedPayment_when_paymentIsProcessedSuccessfully() {
         // Arrange
-        UUID userId = UUID.randomUUID();
-        UUID cartId = UUID.randomUUID();
-        BigDecimal totalAmount = new BigDecimal("250.00");
-        String method = "TARJETA";
-        when(paymentRepository.save(any(Payment.class))).thenReturn(new Payment());
+        PaymentRequest req = buildRequest(null);
+        when(cartClient.getCartSummary(req.getUserId(), "valid-token"))
+                .thenReturn(cartWith(new BigDecimal("250.00")));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(i -> i.getArgument(0));
 
         // Act
-        boolean result = paymentService.processPayment(userId, cartId, totalAmount, method);
+        Payment result = paymentService.processPayment(req, "valid-token");
 
         // Assert
-        assertTrue(result);
+        assertNotNull(result);
+        assertEquals(Payment.PaymentStatus.APROBADO, result.getStatus());
+        assertEquals(new BigDecimal("250.00"), result.getTotalAmount());
         verify(paymentRepository).save(any(Payment.class));
     }
 
     @Test
-    @DisplayName("Debe retornar false cuando el carrito es nulo")
-    void should_returnFalse_when_cartIsNull() {
-        // Arrange
-        UUID userId = UUID.randomUUID();
-        BigDecimal totalAmount = new BigDecimal("100.00");
-        String method = "YAPE";
-
-        // Act
-        boolean result = paymentService.processPayment(userId, null, totalAmount, method);
-
-        // Assert
-        assertFalse(result);
+    @DisplayName("Debe lanzar UnauthorizedException cuando el token es nulo")
+    void should_throwUnauthorized_when_tokenIsNull() {
+        assertThrows(UnauthorizedException.class,
+                () -> paymentService.processPayment(buildRequest(null), null));
     }
 
     @Test
-    @DisplayName("Debe rechazar la transacción cuando el usuario no está autenticado")
+    @DisplayName("Debe rechazar la transacción cuando el usuario no está autenticado (token vacío)")
     void should_rejectTransaction_when_userIsNotAuthenticated() {
-        // Arrange
-        UUID cartId = UUID.randomUUID();
-        BigDecimal totalAmount = new BigDecimal("150.00");
-        String method = "TARJETA";
-
-        // Act & Assert
-        assertThrows(SecurityException.class, () -> paymentService.processPayment(null, cartId, totalAmount, method));
+        assertThrows(UnauthorizedException.class,
+                () -> paymentService.processPayment(buildRequest(null), "  "));
     }
 
     @Test
-    @DisplayName("Debe lanzar excepción cuando el monto es negativo")
+    @DisplayName("Debe lanzar CartNotFoundException cuando el carrito no existe (404)")
+    void should_throwCartNotFound_when_cartDoesNotExist() {
+        PaymentRequest req = buildRequest(null);
+        when(cartClient.getCartSummary(req.getUserId(), "token"))
+                .thenThrow(new CartNotFoundException("Carrito no encontrado"));
+
+        assertThrows(CartNotFoundException.class,
+                () -> paymentService.processPayment(req, "token"));
+    }
+
+    @Test
+    @DisplayName("Debe lanzar CartEmptyException cuando el carrito está vacío (422)")
+    void should_throwCartEmpty_when_cartIsEmpty() {
+        PaymentRequest req = buildRequest(null);
+        when(cartClient.getCartSummary(req.getUserId(), "token"))
+                .thenThrow(new CartEmptyException("El carrito está vacío"));
+
+        assertThrows(CartEmptyException.class,
+                () -> paymentService.processPayment(req, "token"));
+    }
+
+    @Test
+    @DisplayName("Debe lanzar excepción cuando el monto del carrito es negativo")
     void should_throwException_when_amountIsNegative() {
-        // Arrange
-        UUID userId = UUID.randomUUID();
-        UUID cartId = UUID.randomUUID();
-        BigDecimal totalAmount = new BigDecimal("-50.00");
-        String method = "TARJETA";
+        PaymentRequest req = buildRequest(null);
+        when(cartClient.getCartSummary(req.getUserId(), "token"))
+                .thenReturn(cartWith(new BigDecimal("-50.00")));
 
-        // Act & Assert
-        assertThrows(IllegalArgumentException.class, () ->
-                paymentService.processPayment(userId, cartId, totalAmount, method)
-        );
+        assertThrows(IllegalArgumentException.class,
+                () -> paymentService.processPayment(req, "token"));
     }
 
     @Test
-    @DisplayName("Debe lanzar excepción cuando el monto es cero")
+    @DisplayName("Debe lanzar excepción cuando el monto del carrito es cero")
     void should_throwException_when_amountIsZero() {
-        // Arrange
-        UUID userId = UUID.randomUUID();
-        UUID cartId = UUID.randomUUID();
-        BigDecimal totalAmount = BigDecimal.ZERO;
-        String method = "TARJETA";
+        PaymentRequest req = buildRequest(null);
+        when(cartClient.getCartSummary(req.getUserId(), "token"))
+                .thenReturn(cartWith(BigDecimal.ZERO));
 
-        // Act & Assert
-        assertThrows(IllegalArgumentException.class, () ->
-                paymentService.processPayment(userId, cartId, totalAmount, method)
-        );
+        assertThrows(IllegalArgumentException.class,
+                () -> paymentService.processPayment(req, "token"));
     }
 
     @Test
-    @DisplayName("Debe lanzar excepción cuando el monto es nulo")
+    @DisplayName("Debe lanzar excepción cuando el monto del carrito es nulo")
     void should_throwException_when_amountIsNull() {
-        // Arrange
-        UUID userId = UUID.randomUUID();
-        UUID cartId = UUID.randomUUID();
-        String method = "TARJETA";
+        PaymentRequest req = buildRequest(null);
+        when(cartClient.getCartSummary(req.getUserId(), "token"))
+                .thenReturn(cartWith(null));
 
-        // Act & Assert
-        assertThrows(IllegalArgumentException.class, () ->
-                paymentService.processPayment(userId, cartId, null, method)
-        );
+        assertThrows(IllegalArgumentException.class,
+                () -> paymentService.processPayment(req, "token"));
     }
+
+    // ─── CRUD ─────────────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("Debe guardar el pago cuando se proporciona un pago válido")
     void should_savePayment_when_validPaymentProvided() {
-        // Arrange
         Payment payment = Payment.builder().id(UUID.randomUUID()).build();
         when(paymentRepository.save(payment)).thenReturn(payment);
 
-        // Act
-        Payment savedPayment = paymentService.save(payment);
+        Payment saved = paymentService.save(payment);
 
-        // Assert
-        assertNotNull(savedPayment);
-        assertEquals(payment.getId(), savedPayment.getId());
+        assertNotNull(saved);
+        assertEquals(payment.getId(), saved.getId());
         verify(paymentRepository).save(payment);
     }
 
     @Test
     @DisplayName("Debe encontrar el pago cuando el ID existe")
     void should_findPayment_when_idExists() {
-        // Arrange
         UUID id = UUID.randomUUID();
         Payment payment = Payment.builder().id(id).build();
         when(paymentRepository.findById(id)).thenReturn(Optional.of(payment));
 
-        // Act
         Optional<Payment> result = paymentService.findById(id);
 
-        // Assert
         assertTrue(result.isPresent());
         assertEquals(id, result.get().getId());
         verify(paymentRepository).findById(id);
@@ -153,15 +175,12 @@ public class PaymentServiceTest {
     @Test
     @DisplayName("Debe encontrar pagos cuando el ID de usuario existe")
     void should_findPayments_when_userIdExists() {
-        // Arrange
         UUID userId = UUID.randomUUID();
         List<Payment> payments = Arrays.asList(new Payment(), new Payment());
         when(paymentRepository.findByUserId(userId)).thenReturn(payments);
 
-        // Act
         List<Payment> result = paymentService.findByUserId(userId);
 
-        // Assert
         assertEquals(2, result.size());
         verify(paymentRepository).findByUserId(userId);
     }
@@ -169,15 +188,11 @@ public class PaymentServiceTest {
     @Test
     @DisplayName("Debe encontrar el pago cuando el ID de carrito existe")
     void should_findPayment_when_cartIdExists() {
-        // Arrange
         UUID cartId = UUID.randomUUID();
-        Payment payment = new Payment();
-        when(paymentRepository.findByCartId(cartId)).thenReturn(Optional.of(payment));
+        when(paymentRepository.findByCartId(cartId)).thenReturn(Optional.of(new Payment()));
 
-        // Act
         Optional<Payment> result = paymentService.findByCartId(cartId);
 
-        // Assert
         assertTrue(result.isPresent());
         verify(paymentRepository).findByCartId(cartId);
     }
@@ -185,15 +200,11 @@ public class PaymentServiceTest {
     @Test
     @DisplayName("Debe encontrar el pago cuando el código de transacción existe")
     void should_findPayment_when_transactionCodeExists() {
-        // Arrange
         String code = "TX-123";
-        Payment payment = new Payment();
-        when(paymentRepository.findByTransactionCode(code)).thenReturn(Optional.of(payment));
+        when(paymentRepository.findByTransactionCode(code)).thenReturn(Optional.of(new Payment()));
 
-        // Act
         Optional<Payment> result = paymentService.findByTransactionCode(code);
 
-        // Assert
         assertTrue(result.isPresent());
         verify(paymentRepository).findByTransactionCode(code);
     }
@@ -201,14 +212,11 @@ public class PaymentServiceTest {
     @Test
     @DisplayName("Debe retornar todos los pagos cuando se solicita")
     void should_findAllPayments_when_invoked() {
-        // Arrange
         List<Payment> payments = Arrays.asList(new Payment(), new Payment());
         when(paymentRepository.findAll()).thenReturn(payments);
 
-        // Act
         List<Payment> result = paymentService.findAll();
 
-        // Assert
         assertEquals(2, result.size());
         verify(paymentRepository).findAll();
     }
@@ -216,15 +224,11 @@ public class PaymentServiceTest {
     @Test
     @DisplayName("Debe eliminar el pago cuando el ID existe")
     void should_deletePayment_when_idExists() {
-        // Arrange
         UUID id = UUID.randomUUID();
         doNothing().when(paymentRepository).deleteById(id);
 
-        // Act
         paymentService.deleteById(id);
 
-        // Assert
         verify(paymentRepository).deleteById(id);
     }
 }
-

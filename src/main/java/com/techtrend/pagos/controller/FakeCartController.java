@@ -1,0 +1,61 @@
+package com.techtrend.pagos.controller;
+
+import com.techtrend.pagos.dto.CartItemResponse;
+import com.techtrend.pagos.dto.CartSummaryResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.time.ZonedDateTime;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Simula el microservicio de Carrito (contrato: GET /api/carrito/{usuarioId}/resumen-pago).
+ * En producción este endpoint pertenece al microservicio Carrito real en :8082.
+ *
+ * Comportamiento simulado:
+ * - UUID que termina en "0000" → 404 (carrito no existe)
+ * - UUID que termina en "1111" → 422 (carrito vacío)
+ * - Cualquier otro UUID       → 200 con items según contrato
+ */
+@RestController
+@RequestMapping("/api/carrito")
+@Tag(name = "Carrito (Simulado)")
+public class FakeCartController {
+
+    @Operation(summary = "Resumen de pago del carrito simulado")
+    @GetMapping("/{usuarioId}/resumen-pago")
+    public ResponseEntity<?> getCartSummary(
+            @PathVariable UUID usuarioId,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+
+        String id = usuarioId.toString();
+
+        if (id.endsWith("0000")) {
+            return ResponseEntity.notFound().build();
+        }
+
+        if (id.endsWith("1111")) {
+            return ResponseEntity.unprocessableEntity()
+                    .body("El carrito está vacío");
+        }
+
+        // Respuesta según contrato real: items con subtotales
+        CartItemResponse item = new CartItemResponse();
+        item.setProductoId(10L);
+        item.setCantidad(2);
+        item.setPrecioUnitario(new BigDecimal("2250.00"));
+        item.setSubtotal(new BigDecimal("4500.00"));
+
+        CartSummaryResponse response = new CartSummaryResponse();
+        response.setUsuarioId(1L);
+        response.setTotalAmount(new BigDecimal("4500.00"));  // Oscar lo enviará así
+        response.setItems(List.of(item));
+        response.setGeneratedAt(ZonedDateTime.now().toString());
+
+        return ResponseEntity.ok(response);
+    }
+}
