@@ -98,9 +98,10 @@ Envía el token en el header, recibe el resumen y traduce los errores:
 ```
 
 **`CartSummaryResponse.java`** — DTO que representa la respuesta del Carrito.
-Contiene `totalAmount` que Oscar (Carrito) enviará directamente.
+Contiene solo `items` (sin `totalAmount`). Carrito NO calcula el total.
 
 **`CartItemResponse.java`** — representa cada ítem dentro del resumen del carrito.
+Contiene `productoId`, `cantidad`, `precioUnitario` (sin `subtotal`).
 
 ---
 
@@ -114,11 +115,12 @@ Contiene `totalAmount` que Oscar (Carrito) enviará directamente.
 3. Llama a CartClient → GET /api/carrito/{userId}/resumen-pago
    ├── 404 → CartNotFoundException
    └── 422 → CartEmptyException
-4. Obtiene totalAmount de la respuesta
-5. Valida que el monto sea mayor a 0 → si no, lanza 400
-6. Crea el Payment con status APROBADO
-7. Lo guarda en H2
-8. Retorna el Payment guardado
+4. Itera los items del carrito
+5. Calcula totalAmount: suma de (cantidad * precioUnitario) para cada item
+6. Valida que el monto sea mayor a 0 → si no, lanza 400
+7. Crea el Payment con status APROBADO
+8. Lo guarda en H2
+9. Retorna el Payment guardado
 ```
 
 **`PaymentRequest.java`** — DTO que recibe el controller. Ya no usa `@RequestParam`, ahora usa `@RequestBody`:
@@ -129,7 +131,7 @@ Contiene `totalAmount` que Oscar (Carrito) enviará directamente.
   "paymentMethod": "YAPE"
 }
 ```
-El `totalAmount` NO viene del cliente, lo obtiene Pagos desde Carrito.
+El `totalAmount` NO viene del cliente ni del carrito. Pagos lo calcula internamente a partir de los items.
 
 ---
 

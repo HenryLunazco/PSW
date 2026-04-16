@@ -43,16 +43,14 @@ public class FakeCartController {
                     .body("El carrito está vacío");
         }
 
-        // Respuesta según contrato real: items con subtotales
+        // Respuesta según contrato: solo items, sin totalAmount
         CartItemResponse item = new CartItemResponse();
         item.setProductoId(10L);
         item.setCantidad(2);
         item.setPrecioUnitario(new BigDecimal("2250.00"));
-        item.setSubtotal(new BigDecimal("4500.00"));
 
         CartSummaryResponse response = new CartSummaryResponse();
         response.setUsuarioId(1L);
-        response.setTotalAmount(new BigDecimal("4500.00"));  // Oscar lo enviará así
         response.setItems(List.of(item));
         response.setGeneratedAt(ZonedDateTime.now().toString());
 

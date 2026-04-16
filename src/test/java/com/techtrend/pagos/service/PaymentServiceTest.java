@@ -1,6 +1,7 @@
 package com.techtrend.pagos.service;
 
 import com.techtrend.pagos.client.CartClient;
+import com.techtrend.pagos.dto.CartItemResponse;
 import com.techtrend.pagos.dto.CartSummaryResponse;
 import com.techtrend.pagos.dto.PaymentRequest;
 import com.techtrend.pagos.exception.CartEmptyException;
@@ -48,8 +49,13 @@ public class PaymentServiceTest {
     }
 
     private CartSummaryResponse cartWith(BigDecimal amount) {
+        CartItemResponse item = new CartItemResponse();
+        item.setProductoId(1L);
+        item.setCantidad(1);
+        item.setPrecioUnitario(amount);
+
         CartSummaryResponse cart = new CartSummaryResponse();
-        cart.setTotalAmount(amount);
+        cart.setItems(List.of(item));
         return cart;
     }
 
