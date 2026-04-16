@@ -26,7 +26,28 @@ import java.util.UUID;
 @Tag(name = "Carrito (Simulado)")
 public class FakeCartController {
 
-    @Operation(summary = "Resumen de pago del carrito simulado")
+    @Operation(summary = "Resumen de pago del carrito (Nuevo Endpoint)")
+    @GetMapping("/resumen-pago")
+    public ResponseEntity<?> getCartSummaryNoId(
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        
+        // En una implementación real, aquí decodificaríamos el token.
+        // Como es un Fake, devolvemos un carrito exitoso para el flujo de pago.
+        
+        CartItemResponse item = new CartItemResponse();
+        item.setProductoId(99L);
+        item.setCantidad(1);
+        item.setPrecioUnitario(new BigDecimal("1500.00"));
+
+        CartSummaryResponse response = new CartSummaryResponse();
+        response.setUsuarioId(1L);
+        response.setItems(List.of(item));
+        response.setGeneratedAt(ZonedDateTime.now().toString());
+
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Resumen de pago del carrito simulado (Legacy)")
     @GetMapping("/{usuarioId}/resumen-pago")
     public ResponseEntity<?> getCartSummary(
             @PathVariable UUID usuarioId,

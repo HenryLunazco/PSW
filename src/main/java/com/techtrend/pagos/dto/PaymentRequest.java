@@ -8,7 +8,7 @@ import java.util.UUID;
 @Data
 public class PaymentRequest {
 
-    @NotNull(message = "userId es obligatorio")
+    // Opcional: si no viene, se extrae del JWT
     private UUID userId;
 
     @NotNull(message = "cartId es obligatorio")

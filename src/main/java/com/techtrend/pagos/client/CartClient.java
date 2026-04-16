@@ -28,7 +28,8 @@ public class CartClient {
      * Lanza CartNotFoundException (404) o CartEmptyException (422) según contrato.
      */
     public CartSummaryResponse getCartSummary(UUID usuarioId, String token) {
-        String url = carritoUrl + "/api/carrito/" + usuarioId + "/resumen-pago";
+        // Nuevo endpoint: ahora el carrito identifica al usuario por el token JWT
+        String url = carritoUrl + "/api/carrito/resumen-pago";
 
         HttpHeaders headers = new HttpHeaders();
         headers.set(HttpHeaders.AUTHORIZATION, "Bearer " + token);

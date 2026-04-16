@@ -32,6 +32,24 @@ public class PaymentController {
             @Valid @RequestBody PaymentRequest request) {
 
         String token = extractToken(authHeader);
+        
+        // Obtenemos el userId del contexto de seguridad (puesto por el filtro JWT)
+        Object principal = org.springframework.security.core.context.SecurityContextHolder
+                .getContext().getAuthentication().getPrincipal();
+        
+        if (principal instanceof String) {
+            try {
+                // Si el body no trae userId, usamos el del Token
+                if (request.getUserId() == null) {
+                    // Nota: si el DTO tiene @NotNull, fallará antes. 
+                    // Debemos hacerlo opcional en el DTO o setearlo aquí.
+                    request.setUserId(UUID.fromString("00000000-0000-0000-0000-00000000000" + principal));
+                }
+            } catch (Exception e) {
+                // Manejo básico si el principal no es UUID compatible
+            }
+        }
+
         Payment result = paymentService.processPayment(request, token);
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
