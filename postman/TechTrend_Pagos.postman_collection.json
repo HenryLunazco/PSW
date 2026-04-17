@@ -1,12 +1,10 @@
 {
   "info": {
+    "_postman_id": "95330396-d7db-460f-a12a-94250b7f1232",
     "name": "TechTrend - Microservicio Pagos",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "43018907"
   },
-  "variable": [
-    { "key": "base_url", "value": "http://localhost:8083" },
-    { "key": "token", "value": "" }
-  ],
   "item": [
     {
       "name": "Auth (Simulado)",
@@ -22,31 +20,64 @@
                   "pm.collectionVariables.set('token', json.token);",
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "pm.test('Token presente', () => pm.expect(json.token).to.be.a('string'));"
-                ]
+                ],
+                "type": "text/javascript"
               }
             }
           ],
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"integracion@techtrend.com\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Login - Sad Path (credenciales inválidas)",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"malo@test.com\",\n  \"password\": \"wrong\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
             }
-          }
+          },
+          "response": []
         }
       ]
     },
@@ -57,25 +88,76 @@
           "name": "Resumen Carrito - Happy Path",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/carrito/550e8400-e29b-41d4-a716-446655440099/resumen-pago",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
-          }
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/carrito/550e8400-e29b-41d4-a716-446655440099/resumen-pago",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carrito",
+                "550e8400-e29b-41d4-a716-446655440099",
+                "resumen-pago"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "Resumen Carrito - 404 (termina en 0000)",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/carrito/00000000-0000-0000-0000-000000000000/resumen-pago",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
-          }
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/carrito/00000000-0000-0000-0000-000000000000/resumen-pago",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carrito",
+                "00000000-0000-0000-0000-000000000000",
+                "resumen-pago"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "Resumen Carrito - 422 (termina en 1111)",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/carrito/00000000-0000-0000-0000-000000001111/resumen-pago",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
-          }
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/carrito/00000000-0000-0000-0000-000000001111/resumen-pago",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carrito",
+                "00000000-0000-0000-0000-000000001111",
+                "resumen-pago"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -86,96 +168,250 @@
           "name": "Procesar Pago - Happy Path",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/payments/process",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"userId\": \"550e8400-e29b-41d4-a716-446655440099\",\n  \"cartId\": \"550e8400-e29b-41d4-a716-446655440088\",\n  \"paymentMethod\": \"YAPE\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/payments/process",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "process"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Procesar Pago - 401 (sin token)",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/payments/process",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"userId\": \"550e8400-e29b-41d4-a716-446655440099\",\n  \"cartId\": \"550e8400-e29b-41d4-a716-446655440088\",\n  \"paymentMethod\": \"YAPE\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/payments/process",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "process"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Procesar Pago - 404 (carrito no existe)",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/payments/process",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"userId\": \"00000000-0000-0000-0000-000000000000\",\n  \"cartId\": \"550e8400-e29b-41d4-a716-446655440088\",\n  \"paymentMethod\": \"TARJETA\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/payments/process",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "process"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Procesar Pago - 422 (carrito vacío)",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/payments/process",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"userId\": \"00000000-0000-0000-0000-000000001111\",\n  \"cartId\": \"550e8400-e29b-41d4-a716-446655440088\",\n  \"paymentMethod\": \"TARJETA\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/payments/process",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "process"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Procesar Pago - Edge Case (campos null)",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/payments/process",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"userId\": null,\n  \"cartId\": null,\n  \"paymentMethod\": null\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/payments/process",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "process"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Listar todos los pagos",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/payments"
-          }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "Obtener pago por ID",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/payments/00000000-0000-0000-0000-000000000001"
-          }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payments/5b9819e9-f7de-4c63-8455-15d8ea5131fb",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "5b9819e9-f7de-4c63-8455-15d8ea5131fb"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "Eliminar pago",
           "request": {
             "method": "DELETE",
-            "url": "{{base_url}}/payments/00000000-0000-0000-0000-000000000001"
-          }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payments/5b9819e9-f7de-4c63-8455-15d8ea5131fb",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "5b9819e9-f7de-4c63-8455-15d8ea5131fb"
+              ]
+            }
+          },
+          "response": []
         }
       ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8083"
+    },
+    {
+      "key": "token",
+      "value": ""
     }
   ]
 }
