@@ -29,10 +29,14 @@ public class FakeCartController {
     @Operation(summary = "Resumen de pago del carrito (Nuevo Endpoint)")
     @GetMapping("/resumen-pago")
     public ResponseEntity<?> getCartSummaryNoId(
-            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestHeader(value = "X-User-Context", required = false) String userContext) {
         
-        // En una implementación real, aquí decodificaríamos el token.
-        // Como es un Fake, devolvemos un carrito exitoso para el flujo de pago.
+        // Lógica de simulación para pruebas de integración (404/422)
+        if (userContext != null) {
+            if (userContext.endsWith("0000")) return ResponseEntity.status(404).body("Carrito no encontrado");
+            if (userContext.endsWith("1111")) return ResponseEntity.status(422).body("El carrito está vacío");
+        }
         
         CartItemResponse item = new CartItemResponse();
         item.setProductoId(99L);

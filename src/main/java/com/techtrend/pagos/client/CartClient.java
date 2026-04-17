@@ -33,6 +33,9 @@ public class CartClient {
 
         HttpHeaders headers = new HttpHeaders();
         headers.set(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+        // Enviamos el ID en un header especial para que el FAKE pueda simular errores (404/422)
+        headers.set("X-User-Context", usuarioId.toString());
+        
         HttpEntity<Void> entity = new HttpEntity<>(headers);
 
         try {
