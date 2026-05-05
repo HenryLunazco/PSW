@@ -1,11 +1,6 @@
 pipeline {
     agent any
     
-    tools {
-        maven 'Maven'
-        jdk 'JDK 11'
-    }
-    
     environment {
         // Credencial de SonarQube
         SONARQUBE_SCANNER_HOME = tool 'SonarQubeScanner'
