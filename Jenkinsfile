@@ -2,10 +2,10 @@ pipeline {
     agent any
     
     environment {
-        // Credencial configurada en Jenkins para Slack
+        // ID de la credencial configurada en Jenkins para Slack
         SLACK_CREDENTIAL_ID = 'sonar-token'
         // Canal de destino
-        SLACK_CHANNEL = '#jenkins-notifications'
+        SLACK_CHANNEL = '#tech-pagos'
         // Definición de colores
         COLOR_START = '#FFFF00' // Amarillo
         COLOR_SUCCESS = 'good'   // Verde
