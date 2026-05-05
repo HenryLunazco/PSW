@@ -85,9 +85,9 @@ pipeline {
             steps {
                 echo 'Ejecutando pruebas de carga con JMeter...'
                 script {
-                    // Asumiendo que JMeter está instalado en C:\apache-jmeter-5.6.3
-                    // Ajustar la ruta según tu instalación
-                    bat 'C:\\apache-jmeter-5.6.3\\bin\\jmeter.bat -n -t jmeter_test.jmx -l results.jtl -e -o report'
+                    // JMeter instalado en C:\Valle Grande\apache-jmeter-5.6.3\bin
+                    // Usamos comillas para manejar espacios en la ruta
+                    bat '"C:\\Valle Grande\\apache-jmeter-5.6.3\\bin\\jmeter.bat" -n -t jmeter_test.jmx -l results.jtl -e -o report'
                 }
             }
         }
