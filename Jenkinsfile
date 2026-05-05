@@ -2,9 +2,6 @@ pipeline {
     agent any
     
     environment {
-        // Credencial de SonarQube
-        SONARQUBE_SCANNER_HOME = tool 'SonarQubeScanner'
-        
         // Credencial configurada en Jenkins para Slack
         SLACK_CREDENTIAL_ID = 'sonar-token'
         // Canal de destino
